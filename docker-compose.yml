@@ -1,0 +1,31 @@
+version: "3.9"
+
+services:
+  health-api:
+    build: .
+    container_name: health_diagnosis_api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models:/app/models      # persist trained models
+      - ./logs:/app/logs          # persist logs
+    environment:
+      - PYTHONUNBUFFERED=1
+      - OMP_NUM_THREADS=8
+    devices:
+      # AMD GPU passthrough — adjust based on your device IDs
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - video
+      - render
+    security_opt:
+      - seccomp:unconfined
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: amdgpu
+              count: 1
+              capabilities: [gpu, compute]
